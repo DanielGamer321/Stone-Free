@@ -18,6 +18,8 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
+import static com.danielgamer321.rotp_sf.action.stand.StoneFreeUserBarrier.MaxVarietyOfBarriers;
+
 public class StoneFreeStringBind extends  StandEntityAction {
 
     public StoneFreeStringBind(StandEntityAction.Builder builder) {
@@ -48,7 +50,7 @@ public class StoneFreeStringBind extends  StandEntityAction {
 
     @Override
     protected ActionConditionResult checkSpecificConditions(LivingEntity user, IStandPower power, ActionTarget target) {
-        if (((StoneFreeStandType<?>) power.getType()).getPlacedBarriersCount(power) >= 100) {
+        if (((StoneFreeStandType<?>) power.getType()).getPlacedBarriersCount(power) >= MaxVarietyOfBarriers(user)) {
             return conditionMessage("string_limit");
         }
         return ActionConditionResult.POSITIVE;

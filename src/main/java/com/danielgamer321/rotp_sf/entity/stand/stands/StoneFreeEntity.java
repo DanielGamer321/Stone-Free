@@ -1,28 +1,18 @@
 package com.danielgamer321.rotp_sf.entity.stand.stands;
 
-import java.util.UUID;
-
-import com.danielgamer321.rotp_sf.entity.damaging.projectile.ownerbound.SFUBarrierEntity;
 import com.github.standobyte.jojo.entity.stand.StandEntity;
 import com.github.standobyte.jojo.entity.stand.StandEntityType;
 
-import net.minecraft.entity.ai.attributes.AttributeModifier;
-import net.minecraft.entity.ai.attributes.Attributes;
-import net.minecraft.entity.ai.attributes.ModifiableAttributeInstance;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.world.World;
 
 public class StoneFreeEntity extends StandEntity {
-    private static final UUID SPEED_MODIFIER_RETRACTION_UUID = UUID.fromString("a421b1ab-85a8-4164-a9ba-dbda0bc560ce");
-    private static final AttributeModifier SPEED_MODIFIER_RETRACTION = new AttributeModifier(SPEED_MODIFIER_RETRACTION_UUID, "Retraction speed boost", 2.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
     private static final DataParameter<Boolean> CAN_CAPTURE = EntityDataManager.defineId(StoneFreeEntity.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Boolean> HAS_FOREARM = EntityDataManager.defineId(StoneFreeEntity.class, DataSerializers.BOOLEAN);    
     private static final DataParameter<Boolean> HAS_SHORT_FOREARM = EntityDataManager.defineId(StoneFreeEntity.class, DataSerializers.BOOLEAN);
-
-    private SFUBarrierEntity stringToUser;
-    private SFUBarrierEntity stringFromStand;
+    private static final DataParameter<Boolean> MOVE_TO_DEFEND = EntityDataManager.defineId(StoneFreeEntity.class, DataSerializers.BOOLEAN);
 
     public StoneFreeEntity(StandEntityType<StoneFreeEntity> type, World world) {
         super(type, world);
@@ -41,6 +31,7 @@ public class StoneFreeEntity extends StandEntity {
         entityData.define(CAN_CAPTURE, true);
         entityData.define(HAS_FOREARM, true);
         entityData.define(HAS_SHORT_FOREARM, false);
+        entityData.define(MOVE_TO_DEFEND, false);
     }
 
     public boolean canCapture() {
@@ -67,17 +58,11 @@ public class StoneFreeEntity extends StandEntity {
         entityData.set(HAS_SHORT_FOREARM, shortforearm);
     }
 
-    @Override
-    protected void setStandFlag(StandFlag flag, boolean value) {
-        super.setStandFlag(flag, value);
-        if (flag == StandFlag.BEING_RETRACTED && !value && isCloseToUser()) {
-            if (stringToUser != null && stringToUser.isAlive() && stringToUser.is(stringFromStand)) {
-                ModifiableAttributeInstance speedAttributeInstance = getAttribute(Attributes.MOVEMENT_SPEED);
-                if (speedAttributeInstance.getModifier(SPEED_MODIFIER_RETRACTION_UUID) != null) {
-                    speedAttributeInstance.removeModifier(SPEED_MODIFIER_RETRACTION);
-                }
-                stringToUser.remove();
-            }
-        }
+    public boolean canAttacksTheNearestOne() {
+        return entityData.get(MOVE_TO_DEFEND);
+    }
+
+    public void attacksTheNearestOne(boolean canDoIt) {
+        entityData.set(MOVE_TO_DEFEND, canDoIt);
     }
 }

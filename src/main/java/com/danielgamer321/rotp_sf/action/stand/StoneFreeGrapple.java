@@ -33,7 +33,6 @@ public class StoneFreeGrapple extends StandEntityAction {
     public void standPerform(World world, StandEntity standEntity, IStandPower userPower, StandEntityTask task) {
         if (!world.isClientSide()) {
             SFGrapplingStringEntity string = new SFGrapplingStringEntity(world, standEntity, userPower);
-            string.setBindEntities(true);
             world.addFreshEntity(string);
         }
     }

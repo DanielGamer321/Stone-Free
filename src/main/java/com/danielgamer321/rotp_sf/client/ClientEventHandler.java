@@ -2,6 +2,7 @@ package com.danielgamer321.rotp_sf.client;
 
 import com.danielgamer321.rotp_sf.client.render.entity.layerrenderer.StringDecompositionLayer;
 import com.danielgamer321.rotp_sf.init.InitEffects;
+import com.github.standobyte.jojo.item.GlovesItem;
 import com.github.standobyte.jojo.util.mc.MCUtil;
 import com.github.standobyte.jojo.util.mc.reflection.ClientReflection;
 import com.google.common.base.MoreObjects;
@@ -48,7 +49,8 @@ public class ClientEventHandler {
         ClientPlayerEntity player = Minecraft.getInstance().player;
         if (!event.isCanceled() && !modPostedEvent && event.getHand() == Hand.MAIN_HAND && !player.isInvisible()) {
             ItemStack item = player.getItemInHand(Hand.MAIN_HAND);
-            if (player.hasEffect(InitEffects.STRING_DECOMPOSITION.get())) {
+            if (player.hasEffect(InitEffects.STRING_DECOMPOSITION.get()) && (item.isEmpty() ||
+                    item.getItem() instanceof GlovesItem)) {
                 event.setCanceled(true);
                 renderHand(Hand.MAIN_HAND, event.getMatrixStack(), event.getBuffers(), event.getLight(),
                         event.getPartialTicks(), event.getInterpolatedPitch(), player);
@@ -76,7 +78,7 @@ public class ClientEventHandler {
             matrixStack.pushPose();
             ClientReflection.renderPlayerArm(matrixStack, buffer, light, equipProgress, 
                     swingProgress, handSide, renderer);
-            StringDecompositionLayer.renderFirstPerson(handSide, matrixStack, buffer, light, player);
+//            StringDecompositionLayer.renderFirstPerson(handSide, matrixStack, buffer, light, player);
             matrixStack.popPose();
         }
         modPostedEvent = false;

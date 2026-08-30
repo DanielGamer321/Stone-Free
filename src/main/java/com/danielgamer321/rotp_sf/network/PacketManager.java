@@ -39,7 +39,6 @@ public class PacketManager {
                 .simpleChannel();
         
         registerMessage(channel, new TrPlacedBarriersCountPacket.Handler(),          Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(channel, new TrBarriersRemovedCountPacket.Handler(),          Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         registerMessage(channel, new TrSetMobiusStripPacket.Handler(),          Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
     

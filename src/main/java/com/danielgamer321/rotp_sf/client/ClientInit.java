@@ -34,6 +34,7 @@ public class ClientInit {
         RenderingRegistry.registerEntityRenderingHandler(InitEntities.SFU_STRING.get(), SFUStringRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(InitEntities.SFU_STRING_SWEEP.get(), SFUStringSweepRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(InitEntities.SFU_STRING_WHIP.get(), SFUStringWhipRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(InitEntities.SFU_LEAD.get(), SFULeadRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(InitEntities.SF_EXTENDED_PUNCH.get(), SFExtendedPunchRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(InitEntities.SFU_STRING_SPIKE.get(), SFUStringSpikeRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(InitEntities.SF_GRAPPLING_STRING.get(), SFGrapplingStringRenderer::new);
@@ -59,24 +60,19 @@ public class ClientInit {
     }
 
     private static void addLayers(PlayerRenderer renderer, boolean slim) {
+        renderer.addLayer(new StringDecompositionLayer<>(renderer));
+
         addLivingLayers(renderer);
-        addBipedLayers(renderer);
     }
 
     private static <T extends LivingEntity, M extends BipedModel<T>> void addLayersToEntities(EntityRenderer<?> renderer) {
         if (renderer instanceof LivingRenderer<?, ?>) {
             addLivingLayers((LivingRenderer<T, ?>) renderer);
-            if (((LivingRenderer<?, ?>) renderer).getModel() instanceof BipedModel<?>) {
-                addBipedLayers((LivingRenderer<T, M>) renderer);
-            }
         }
     }
 
     private static <T extends LivingEntity, M extends EntityModel<T>> void addLivingLayers(LivingRenderer<T, M> renderer) {
         renderer.addLayer(new StringDecompositionLayer<>(renderer));
         renderer.addLayer(new MobiusStripLayer<>(renderer));
-    }
-
-    private static <T extends LivingEntity, M extends BipedModel<T>> void addBipedLayers(LivingRenderer<T, M> renderer) {
     }
 }

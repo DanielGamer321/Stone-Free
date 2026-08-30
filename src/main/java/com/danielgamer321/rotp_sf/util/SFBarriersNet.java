@@ -1,27 +1,20 @@
 package com.danielgamer321.rotp_sf.util;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Stream;
 
 import com.danielgamer321.rotp_sf.entity.damaging.projectile.ownerbound.SFUBarrierEntity;
 import com.github.standobyte.jojo.util.general.GraphAdjacencyList;
 
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.vector.Vector3d;
 
 public class SFBarriersNet {
-	private Map<SFUBarrierEntity, ShootingPoints> placedBarriers = new HashMap<>();
-	private Map<SFUBarrierEntity, ShootingPoints> barriersRemoved = new HashMap<>();
+	private Map<SFUBarrierEntity, LaunchPoints> placedBarriers = new HashMap<>();
 	private GraphAdjacencyList<Vector3d> closePoints = new GraphAdjacencyList<>();
 	private double lastShotGap = -1;
 
 	public void tick() {
-		Iterator<Map.Entry<SFUBarrierEntity, ShootingPoints>> iter = placedBarriers.entrySet().iterator();
-		Iterator<Map.Entry<SFUBarrierEntity, ShootingPoints>> negativeIter = barriersRemoved.entrySet().iterator();
+		Iterator<Map.Entry<SFUBarrierEntity, LaunchPoints>> iter = placedBarriers.entrySet().iterator();
         while (iter.hasNext()) {
             SFUBarrierEntity barrier = iter.next().getKey();
             if (!barrier.isAlive() || barrier.wasRipped()) {
@@ -29,41 +22,20 @@ public class SFBarriersNet {
                 iter.remove();
             }
         }
-		while (negativeIter.hasNext()) {
-			SFUBarrierEntity barrier = negativeIter.next().getKey();
-			if (!barrier.isAlive() || barrier.wasRipped()) {
-				onRemoved(barrier);
-				negativeIter.remove();
-			}
-		}
 	}
 	
 	public void add(SFUBarrierEntity barrier) {
-		placedBarriers.put(barrier, generateShootingPoints(barrier));
+		placedBarriers.put(barrier, generateLaunchPoints(barrier));
 		onUpdate();
 	}
-	
-	private static final double SHOOTING_POINTS_GAP = 8;
-	private ShootingPoints generateShootingPoints(SFUBarrierEntity entity) {
-		Vector3d posA = entity.position();
-		Vector3d posB = entity.getOriginPoint(1.0F);
-		Vector3d vecAToB = posB.subtract(posA);
+
+	private LaunchPoints generateLaunchPoints(SFUBarrierEntity entity) {
+		Vector3d posA = entity.getOriginPoint(1.0F);
 		
 		List<Vector3d> shootingPoints = new ArrayList<>();
-		if (vecAToB.lengthSqr() <= SHOOTING_POINTS_GAP * SHOOTING_POINTS_GAP * 4) {
-			shootingPoints.add(posA.add(vecAToB.scale(0.5)));
-		}
-		else {
-			int steps = MathHelper.floor(vecAToB.length() / SHOOTING_POINTS_GAP);
-			Vector3d nextPoint = posA;
-			Vector3d stepVec = vecAToB.normalize().scale(SHOOTING_POINTS_GAP);
-			for (int i = 0; i < steps; i++) {
-				nextPoint = nextPoint.add(stepVec);
-				shootingPoints.add(nextPoint);
-			}
-		}
+		shootingPoints.add(posA);
 
-		return new ShootingPoints(shootingPoints);
+		return new LaunchPoints(shootingPoints);
 	}
 
 	private void onRemoved(SFUBarrierEntity barrier) {
@@ -81,21 +53,17 @@ public class SFBarriersNet {
 	public int getSize() {
 		return placedBarriers.size();
 	}
-
-	public int getNegativeSize() {
-		return barriersRemoved.size();
-	}
     
     public Stream<Vector3d> wasAlertedAt() {
         return placedBarriers.keySet().stream()
                 .flatMap(barrier -> barrier.wasAlertedAt().map(point -> Stream.of(point)).orElse(Stream.empty()));
 	}
 
-    private class ShootingPoints {
-    	private final List<Vector3d> shootingPoints;
+    private class LaunchPoints {
+    	private final List<Vector3d> launchPoints;
 
-    	private ShootingPoints(List<Vector3d> shootingPoints) {
-    		this.shootingPoints = shootingPoints;
+    	private LaunchPoints(List<Vector3d> launchPoints) {
+    		this.launchPoints = launchPoints;
     	}
     }
 }

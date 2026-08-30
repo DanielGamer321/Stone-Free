@@ -1,6 +1,7 @@
 package com.danielgamer321.rotp_sf.power.impl.stand.type;
 
 import com.danielgamer321.rotp_sf.action.stand.StoneFreeUserMobiusStrip;
+import com.danielgamer321.rotp_sf.entity.damaging.projectile.ownerbound.SFULeadEntity;
 import com.danielgamer321.rotp_sf.init.InitEffects;
 import com.danielgamer321.rotp_sf.capability.entity.LivingUtilCapProvider;
 import com.danielgamer321.rotp_sf.init.InitSounds;
@@ -12,10 +13,11 @@ import com.github.standobyte.jojo.power.impl.stand.IStandPower;
 import com.github.standobyte.jojo.power.impl.stand.StandUtil;
 import com.github.standobyte.jojo.power.impl.stand.stats.StandStats;
 import com.github.standobyte.jojo.power.impl.stand.type.EntityStandType;
-
 import com.github.standobyte.jojo.util.mc.MCUtil;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MobEntity;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundCategory;
@@ -24,6 +26,7 @@ import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.ITextComponent;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 public class StoneFreeStandType<T extends StandStats> extends EntityStandType<T> {
 
@@ -53,7 +56,8 @@ public class StoneFreeStandType<T extends StandStats> extends EntityStandType<T>
         super.tickUser(user, power);
         if (!user.level.isClientSide()) {
             user.addEffect(new EffectInstance(ModStatusEffects.INTEGRATED_STAND.get(), 10, 0, false, false, false));
-            switch (getPlacedBarriersCount(power)){
+            int count = getPlacedBarriersCount(power) + stingsTiedToEntities(user).size();
+            switch (count){
                 case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: case 30:
                     user.addEffect(new EffectInstance(InitEffects.STRING_DECOMPOSITION.get(), 20, 0, false, false, true));
                     break;
@@ -116,9 +120,14 @@ public class StoneFreeStandType<T extends StandStats> extends EntityStandType<T>
         }
     }
 
+    public static List<SFULeadEntity> stingsTiedToEntities(LivingEntity user) {
+        return user.level.getEntitiesOfClass(SFULeadEntity.class, user.getBoundingBox().inflate(20), lead ->
+                lead != null && lead.isAlive() && lead.getOwner() == user);
+    }
+
     public int getPlacedBarriersCount(IStandPower power) {
         LivingEntity user = power.getUser();
-        return user.getCapability(LivingUtilCapProvider.CAPABILITY).map(cap -> cap.fixPlacedBarriersCount()).orElse(0);
+        return user.getCapability(LivingUtilCapProvider.CAPABILITY).map(cap -> cap.getPlacedBarriersCount()).orElse(0);
     }
 
     public static class Builder<T extends StandStats> extends EntityStandType.AbstractBuilder<Builder<T>, T> {

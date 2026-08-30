@@ -27,6 +27,6 @@ public class StoneFreeUserStringWhip extends StringAction {
     public static boolean getLandedString(LivingEntity user) {
         List<SFUStringWhipEntity> stringLaunched = user.level.getEntitiesOfClass(SFUStringWhipEntity.class,
                 user.getBoundingBox().inflate(16), string -> user.is(string.getOwner()));
-        return !stringLaunched.isEmpty() ? true : false;
+        return !stringLaunched.isEmpty();
     }
 }

@@ -30,6 +30,10 @@ public class InitEntities {
             () -> EntityType.Builder.<SFUStringWhipEntity>of(SFUStringWhipEntity::new, EntityClassification.MISC).sized(0.5F, 0.5F).noSummon()
                     .build(new ResourceLocation(RotpStoneFreeAddon.MOD_ID, "sf_strings").toString()));
 
+    public static final RegistryObject<EntityType<SFULeadEntity>> SFU_LEAD = ENTITIES.register("sfu_lead",
+            () -> EntityType.Builder.<SFULeadEntity>of(SFULeadEntity::new, EntityClassification.MISC).sized(0.25F, 0.25F).noSummon().noSave().setShouldReceiveVelocityUpdates(false).setUpdateInterval(Integer.MAX_VALUE)
+                    .build(new ResourceLocation(RotpStoneFreeAddon.MOD_ID, "sf_strings").toString()));
+
     public static final RegistryObject<EntityType<SFExtendedPunchEntity>> SF_EXTENDED_PUNCH = ENTITIES.register("sf_extended_punch",
             () -> EntityType.Builder.<SFExtendedPunchEntity>of(SFExtendedPunchEntity::new, EntityClassification.MISC).sized(0.25F, 0.25F).noSummon().noSave().setUpdateInterval(20)
                     .build(new ResourceLocation(RotpStoneFreeAddon.MOD_ID, "sf_strings").toString()));

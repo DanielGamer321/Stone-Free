@@ -6,23 +6,29 @@ import com.danielgamer321.rotp_sf.init.InitStands;
 import com.github.standobyte.jojo.entity.damaging.projectile.ownerbound.OwnerBoundProjectileEntity;
 import com.github.standobyte.jojo.entity.stand.StandEntity;
 import com.github.standobyte.jojo.power.impl.stand.IStandPower;
+import com.github.standobyte.jojo.power.impl.stand.StandUtil;
+import com.github.standobyte.jojo.util.mc.MCUtil;
 import com.github.standobyte.jojo.util.mod.JojoModUtil;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MoverType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
 
+import java.util.Optional;
+
 public class SFUGrapplingStringEntity extends OwnerBoundProjectileEntity {
     private IStandPower userStandPower;
     private boolean bindEntities;
+    private int tickToRip = 20;
     private LivingEntity user;
-    private boolean caughtAnEntity = false;
 
     public SFUGrapplingStringEntity(World world, LivingEntity user, IStandPower userStand) {
         super(InitEntities.SFU_GRAPPLING_STRING.get(), user, world);
@@ -70,9 +76,9 @@ public class SFUGrapplingStringEntity extends OwnerBoundProjectileEntity {
                 Vector3d vecToOwner = owner.position().subtract(bound.position());
                 double length = vecToOwner.length();
                 if (length < 2) {
-                	if (!level.isClientSide()) {
-                		remove();
-                	}
+                    if (!level.isClientSide()) {
+                        remove();
+                    }
                 }
             }
         }
@@ -81,9 +87,9 @@ public class SFUGrapplingStringEntity extends OwnerBoundProjectileEntity {
     public void setBindEntities(boolean bindEntities) {
         this.bindEntities = bindEntities;
     }
-    
+
     @Override
-    protected boolean moveToBlockAttached() {   
+    protected boolean moveToBlockAttached() {
         if (super.moveToBlockAttached()) {
             LivingEntity owner = getOwner();
             Vector3d vecFromOwner = position().subtract(owner.position());
@@ -116,12 +122,6 @@ public class SFUGrapplingStringEntity extends OwnerBoundProjectileEntity {
             if (vecFromOwner.lengthSqr() > 4) {
                 Vector3d grappleVec = vecFromOwner.normalize().scale(1.5);
                 Entity entity = owner;
-                if (user == null && owner instanceof LivingEntity) {
-                    user = (LivingEntity) owner;
-                }
-                if (user != null) {
-                    entity = user;
-                }
                 entity = entity.getRootVehicle();
                 entity.setDeltaMovement(grappleVec);
                 entity.fallDistance = 0;
@@ -176,7 +176,6 @@ public class SFUGrapplingStringEntity extends OwnerBoundProjectileEntity {
                 if (!JojoModUtil.isTargetBlocking(livingTarget)) {
                     attachToEntity((LivingEntity) target);
                     playSound(InitSounds.STONE_FREE_GRAPPLE_CATCH.get(), 1.0F, 1.0F);
-            	    caughtAnEntity = true;
                     return true;
                 }
             }
@@ -195,11 +194,6 @@ public class SFUGrapplingStringEntity extends OwnerBoundProjectileEntity {
                 attachToBlockPos(blockRayTraceResult.getBlockPos());
             }
         }
-    }
-
-    @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
     }
 
     @Override

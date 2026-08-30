@@ -10,16 +10,15 @@ import com.danielgamer321.rotp_sf.RotpStoneFreeAddon;
 import com.danielgamer321.rotp_sf.init.AddonStands;
 import com.danielgamer321.rotp_sf.init.InitEffects;
 import com.github.standobyte.jojo.client.ClientUtil;
+import com.github.standobyte.jojo.client.render.entity.layerrenderer.IFirstPersonHandLayer;
 import com.github.standobyte.jojo.client.standskin.StandSkinsManager;
 import com.github.standobyte.jojo.power.impl.stand.IStandPower;
 
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.vertex.IVertexBuilder;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.IEntityRenderer;
 import net.minecraft.client.renderer.entity.LivingRenderer;
 import net.minecraft.client.renderer.entity.PlayerRenderer;
@@ -36,7 +35,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Util;
 import net.minecraft.util.math.MathHelper;
 
-public class StringDecompositionLayer<T extends LivingEntity, M extends EntityModel<T>> extends LayerRenderer<T, M> {
+public class StringDecompositionLayer<T extends LivingEntity, M extends EntityModel<T>> extends LayerRenderer<T, M>  implements IFirstPersonHandLayer {
     private static final Map<PlayerRenderer, StringDecompositionLayer<AbstractClientPlayerEntity, PlayerModel<AbstractClientPlayerEntity>>> RENDERER_LAYERS = new HashMap<>();
     
     public StringDecompositionLayer(IEntityRenderer<T, M> renderer) {
@@ -102,7 +101,7 @@ public class StringDecompositionLayer<T extends LivingEntity, M extends EntityMo
                 new ResourceLocation(RotpStoneFreeAddon.MOD_ID, "textures/entity/biped/layer/string_decomposition/t64x64/8.png")
         });
     });
-    
+
     private static enum TextureSize {
         _64x32(6, 5),
         _64x64(6, 6);
@@ -127,27 +126,11 @@ public class StringDecompositionLayer<T extends LivingEntity, M extends EntityMo
             return TextureSize.values()[i];
         }
     }
-    
-    
-    
-    public static void renderFirstPerson(HandSide side, MatrixStack matrixStack, 
-            IRenderTypeBuffer buffer, int light, AbstractClientPlayerEntity player) {
-        EntityRenderer<?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
-        if (renderer instanceof PlayerRenderer) {
-            PlayerRenderer playerRenderer = (PlayerRenderer) renderer;
-            if (RENDERER_LAYERS.containsKey(playerRenderer)) {
-                StringDecompositionLayer<?, ?> layer = RENDERER_LAYERS.get(playerRenderer);
-                if (layer != null) {
-                    layer.renderHandFirstPerson(side, matrixStack, 
-                            buffer, light, player, playerRenderer);
-                }
-            }
-        }
-    }
-    
-    private void renderHandFirstPerson(HandSide side, MatrixStack matrixStack, 
-            IRenderTypeBuffer buffer, int light, AbstractClientPlayerEntity player, 
-            PlayerRenderer playerRenderer) {
+
+    @Override
+    public void renderHandFirstPerson(HandSide side, MatrixStack matrixStack,
+                                      IRenderTypeBuffer buffer, int light, AbstractClientPlayerEntity player,
+                                      PlayerRenderer playerRenderer) {
         if (player.isSpectator()) return;
 
         PlayerModel<AbstractClientPlayerEntity> model = playerRenderer.getModel();

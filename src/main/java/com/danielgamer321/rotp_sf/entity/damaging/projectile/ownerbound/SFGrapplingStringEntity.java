@@ -19,7 +19,6 @@ import net.minecraft.world.World;
 public class SFGrapplingStringEntity extends OwnerBoundProjectileEntity {
 	private static final UUID MANUAL_MOVEMENT_LOCK = UUID.fromString("ccf94bd5-8f0f-4d1e-b606-ba0773d963f3");
     private IStandPower userStandPower;
-    private boolean bindEntities;
     private StandEntity stand;
     private boolean caughtAnEntity = false;
 
@@ -75,10 +74,6 @@ public class SFGrapplingStringEntity extends OwnerBoundProjectileEntity {
         }
     }
     
-    public void setBindEntities(boolean bindEntities) {
-        this.bindEntities = bindEntities;
-    }
-    
     @Override
 	public boolean isBodyPart() {
         return true;
@@ -99,7 +94,7 @@ public class SFGrapplingStringEntity extends OwnerBoundProjectileEntity {
     protected float movementSpeed() {
         return 4F;
     }
-    
+
     @Override
     protected boolean canHitEntity(Entity entity) {
     	LivingEntity owner = getOwner();
@@ -115,7 +110,7 @@ public class SFGrapplingStringEntity extends OwnerBoundProjectileEntity {
     
     @Override
     protected boolean hurtTarget(Entity target, LivingEntity owner) {
-        if (getEntityAttachedTo() == null && bindEntities) {
+        if (getEntityAttachedTo() == null) {
             if (target instanceof LivingEntity) {
                 LivingEntity livingTarget = (LivingEntity) target;
                 if (!JojoModUtil.isTargetBlocking(livingTarget)) {

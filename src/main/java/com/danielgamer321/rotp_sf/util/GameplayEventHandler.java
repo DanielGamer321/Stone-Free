@@ -1,31 +1,100 @@
 package com.danielgamer321.rotp_sf.util;
 
 import com.danielgamer321.rotp_sf.RotpStoneFreeAddon;
+import com.danielgamer321.rotp_sf.action.stand.StoneFreeUserBarrier;
+import com.danielgamer321.rotp_sf.capability.entity.LivingUtilCapProvider;
+import com.danielgamer321.rotp_sf.entity.damaging.projectile.ownerbound.SFUGrapplingStringEntity;
+import com.danielgamer321.rotp_sf.entity.damaging.projectile.ownerbound.SFULeadEntity;
 import com.danielgamer321.rotp_sf.init.AddonStands;
 import com.danielgamer321.rotp_sf.init.InitEffects;
+import com.danielgamer321.rotp_sf.init.InitSounds;
+import com.danielgamer321.rotp_sf.init.InitStands;
 import com.danielgamer321.rotp_sf.power.impl.stand.type.StoneFreeStandType;
+import com.github.standobyte.jojo.item.GlovesItem;
 import com.github.standobyte.jojo.power.impl.stand.IStandPower;
+import com.github.standobyte.jojo.power.impl.stand.StandUtil;
 import com.github.standobyte.jojo.power.impl.stand.type.EntityStandType;
 
+import com.github.standobyte.jojo.util.mc.MCUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ShieldItem;
 import net.minecraft.network.play.server.SPlayEntityEffectPacket;
 import net.minecraft.network.play.server.SRemoveEntityEffectPacket;
 import net.minecraft.potion.Effect;
 import net.minecraft.potion.EffectInstance;
-import net.minecraft.util.*;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.world.server.ServerChunkProvider;
-import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.PotionEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
+import java.util.List;
 import java.util.Map;
 
 @EventBusSubscriber(modid = RotpStoneFreeAddon.MOD_ID)
 public class GameplayEventHandler {
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLivingTick(LivingEvent.LivingUpdateEvent event) {
+        LivingEntity entity = event.getEntityLiving();
+        entity.getCapability(LivingUtilCapProvider.CAPABILITY).ifPresent(cap -> {
+            cap.tick();
+        });
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void StoneFreeLeadInteract(PlayerInteractEvent.EntityInteract event) {
+        PlayerEntity user = event.getPlayer();
+        if (!user.level.isClientSide()) {
+            boolean hasShield = user.getMainHandItem().getItem() instanceof ShieldItem || user.getOffhandItem().getItem() instanceof ShieldItem;
+            if (StoneFreeUserBarrier.theHandIsFree(user.getMainHandItem()) && !hasShield && event.getTarget() instanceof MobEntity) {
+                MobEntity mob = (MobEntity) event.getTarget();
+                if (mob.canBeLeashed(user)) {
+                    IStandPower.getStandPowerOptional(user).ifPresent(power -> {
+                        if (IStandPower.getStandPowerOptional(user).map(stand ->
+                                stand.hasPower() && stand.getType() == AddonStands.STONE_FREE.getStandType()).orElse(false) &&
+                                ((StoneFreeStandType<?>) power.getType()).getPlacedBarriersCount(power) < StoneFreeUserBarrier.getMaxBarriersPlaceable(power) &&
+                                InitStands.STONE_FREE_USER_STRING_BIND.get().isUnlocked(power)) {
+                            List<SFULeadEntity> stings = StoneFreeStandType.stingsTiedToEntities(user);
+                            boolean isLeashed = mob.getCapability(LivingUtilCapProvider.CAPABILITY).map(cap -> cap.isLeashed()).orElse(false);
+                            if (user.isShiftKeyDown()) {
+                                if ((stings.isEmpty() || stings.stream().anyMatch(sting -> sting.getEntityAttachedTo() != mob)) && !isLeashed) {
+                                    power.consumeStamina(10F);
+                                    SFULeadEntity lead = new SFULeadEntity(mob.level, user);
+                                    user.level.addFreshEntity(lead);
+                                    lead.attachToEntity(mob);
+                                    mob.getCapability(LivingUtilCapProvider.CAPABILITY).ifPresent(cap -> cap.setLeashed(true));
+                                    MCUtil.playSound(user.level, null, user, InitSounds.STONE_FREE_GRAPPLE_CATCH.get(),
+                                            SoundCategory.AMBIENT, 1.0F, 1.0F, StandUtil::playerCanHearStands);
+                                }
+                            }
+                            else {
+                                if (isLeashed && !stings.isEmpty() && stings.stream().anyMatch(sting -> sting.getEntityAttachedTo() == mob)) {
+                                    stings.forEach(sting -> {
+                                        if (sting.getEntityAttachedTo() == mob) {
+                                            mob.getCapability(LivingUtilCapProvider.CAPABILITY).ifPresent(cap -> cap.setLeashed(false));
+                                            sting.remove();
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void damageReduction(LivingHurtEvent event) {

@@ -50,7 +50,7 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
     private BlockPos originBlockPos;
     private int alertedTicks = -1;
     private boolean timeStop = false;
-    private boolean ready = false;
+    public boolean ready = true;
     
     public SFUBarrierEntity(World world, LivingEntity entity, IStandPower userStand) {
         super(InitEntities.SFU_BARRIER.get(), entity, world);
@@ -69,26 +69,38 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
     public BlockPos getOriginBlockPos() {
         return originBlockPos;
     }
+
+    public void setReady(boolean ready) {
+        this.ready = ready;
+    }
     
     @Override
     public void tick() {
-        if (getBlockPosAttachedTo().isPresent()) {
-            ready = true;
-        }
         if (!timeStop) {
             if (alertedTicks > 0) {
                 if (--alertedTicks == 0) {
                     if (!level.isClientSide()) {
-                        RayTraceResult[] rayTrace = rayTrace();
-                        for (RayTraceResult result : rayTrace) {
-                            alertAtOff(result.getLocation());
-                        }
+                        alertAtOff();
                         if (wasRipped()) {
                             MCUtil.playSound(level, null, this.getX(), this.getY(), this.getZ(),
                                     InitSounds.STONE_FREE_BARRIER_RIPPED.get(), getSoundSource(), 1.0F, 1.0F, StandUtil::playerCanHearStands);
                             remove();
                         }
-                        alertedTicks = -1;
+                        RayTraceResult[] rayTrace = rayTrace();
+                        for (RayTraceResult result : rayTrace) {
+                            if (result.getType() == RayTraceResult.Type.ENTITY && !ForgeEventFactory.onProjectileImpact(this, result)) {
+                                alertAtOn(result.getLocation());
+                                Entity target = ((EntityRayTraceResult) result).getEntity();
+                                if (target instanceof LivingEntity) {
+                                    target.getCapability(LivingUtilCapProvider.CAPABILITY).ifPresent(LivingUtilCap -> LivingUtilCap.maintainTimeDetected());
+                                }
+                                break;
+                            }
+                            else {
+                                alertedTicks = -1;
+                                break;
+                            }
+                        }
                     }
                     return;
                 }
@@ -98,7 +110,7 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
                 }
             }
             else {
-                if (standUser == null || !standUser.isAlive() || (userStandPower != null && userStandPower.getHeldAction() == InitStands.STONE_FREE_USER_REMOVE_BARRIER.get())) {
+                if (standUser == null || !standUser.isAlive()) {
                     remove();
                     return;
                 }
@@ -106,6 +118,10 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
                 if (!isAlive()) {
                     return;
                 }
+            }
+            if (userStandPower != null && userStandPower.getHeldAction() == InitStands.STONE_FREE_USER_REMOVE_BARRIER.get()) {
+                remove();
+                return;
             }
             IStandPower.getStandPowerOptional(standUser).ifPresent(power -> {
                 if (IStandPower.getStandPowerOptional(standUser).map(stand -> !stand.hasPower() ||
@@ -126,13 +142,32 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
                 }
             }
         }
-    }
-
-    @Override
-    public void onRemovedFromWorld() {
-        super.onRemovedFromWorld();
-        if (!level.isClientSide() && ready) {
-            standUser.getCapability(LivingUtilCapProvider.CAPABILITY).ifPresent(playerUtilCap -> playerUtilCap.addBarriersRemoved());
+        Vector3d OriginVec = new Vector3d(getOriginBlockPos().getX(), getOriginBlockPos().getY(), getOriginBlockPos().getZ());
+        double distanceToOrigen = standUser.distanceToSqr(OriginVec);
+        double distanceToPos = standUser.distanceToSqr(this);
+        if (distanceToPos > 625 || distanceToOrigen > 625) {
+            if (!level.isClientSide()) {
+                DamageUtil.hurtThroughInvulTicks(standUser, DamageSource.GENERIC, 0.2F);
+                MCUtil.playSound(level, null, this.getX(), this.getY(), this.getZ(),
+                        InitSounds.STONE_FREE_BARRIER_RIPPED.get(), getSoundSource(), 1.0F, 1.0F, StandUtil::playerCanHearStands);
+                remove();
+            }
+        }
+        if (distanceToPos > 400 || distanceToOrigen > 400) {
+            double distance = Math.max(distanceToOrigen, distanceToPos);
+            Vector3d vecToBarrier = distanceToOrigen > 400 ? OriginVec.subtract(standUser.position()) : position().subtract(standUser.position());
+            Vector3d vec = vecToBarrier.normalize().scale(1 - Math.sqrt(380.25 / distance));
+            if ((standUser.position().y() < OriginVec.y() && distanceToOrigen > 400 && new Vector3d(OriginVec.x(), standUser.position().y(), OriginVec.z()).distanceTo(this.position()) > 1) ||
+                    (standUser.position().y() < this.position().y() && distanceToPos > 400 &&
+                            new Vector3d(position().x(), standUser.position().y(), position().z()).distanceTo(this.position()) > 1)) {
+                Vector3d OriginVecAlt = new Vector3d(OriginVec.x(), standUser.position().y() + 1, OriginVec.z());
+                Vector3d positionAlt = new Vector3d(position().x(), standUser.position().y() + 1, position().z());
+                vecToBarrier = distanceToOrigen > 400 ? OriginVecAlt.subtract(standUser.position()) : positionAlt.subtract(standUser.position());
+                vec = vecToBarrier.normalize().scale(1 - Math.sqrt(225 / distance));
+            }
+            standUser.setDeltaMovement(0, 0, 0);
+            standUser.setDeltaMovement(vec);
+            standUser.fallDistance = 0;
         }
     }
 
@@ -156,7 +191,9 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
 
     @Deprecated
     @Override
-    protected Vector3d getNextOriginOffset() { return Vector3d.ZERO; }
+    protected Vector3d getNextOriginOffset() {
+        return Vector3d.ZERO;
+    }
     
     @Override
     protected void onHitBlock(BlockRayTraceResult result) {}
@@ -170,7 +207,7 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
         entityData.define(WAS_RIPPED, false);
     }
     
-    private static final Vector3d OFFSET = new Vector3d(0.15D, -1.4D, 0);
+    private static final Vector3d OFFSET = new Vector3d(-0.15D, -0.1D, 0.0D);
     @Override
     protected Vector3d getOwnerRelativeOffset() {
         return OFFSET;
@@ -208,7 +245,7 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
     public float getMaxHealth() {
         return MAX_HEALTH;
     }
-    
+
     public boolean wasAlerted() {
         return entityData.get(WAS_ALERTED);
     }
@@ -226,9 +263,8 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
         entityData.set(ALERTED_POINT, Optional.of(pos));
     }
 
-    private void alertAtOff(@Nonnull Vector3d pos) {
+    private void alertAtOff() {
         entityData.set(WAS_ALERTED, false);
-        entityData.set(ALERTED_POINT, Optional.of(pos));
     }
 
     private void ripAt(@Nonnull Vector3d pos) {
@@ -261,12 +297,15 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
         if (getBlockPosAttachedTo().isPresent()) {
             Entity target = entityRayTraceResult.getEntity();
             target.setDeltaMovement(Vector3d.ZERO);
-            if (!level.isClientSide()) {
+            if (!level.isClientSide() && !(target.getTeam() == standUser.getTeam() && standUser.getTeam() != null && !standUser.getTeam().isAllowFriendlyFire())) {
                 if (!(userStandPower.isActive() && userStandPower.getStandManifestation() instanceof StoneFreeEntity)) {
                     if (isStand(target) && alertedTicks == -1) {
                         setHealth(getHealth() - 1);
                     }
                     alertAtOn(entityRayTraceResult.getLocation());
+                    target.getCapability(LivingUtilCapProvider.CAPABILITY).ifPresent(LivingUtilCap -> LivingUtilCap.setTimeDetected());
+                    MCUtil.playSound(level, null, this.getX(), this.getY(), this.getZ(), InitSounds.STONE_FREE_BARRIER_TIGHTENED.get(),
+                            getSoundSource(), 1.0F, 1.0F, StandUtil::playerCanHearStands);
                 }
                 else {
                     StoneFreeEntity standOwner = (StoneFreeEntity) userStandPower.getStandManifestation();
@@ -275,6 +314,9 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
                             setHealth(getHealth() - 1);
                         }
                         alertAtOn(entityRayTraceResult.getLocation());
+                        target.getCapability(LivingUtilCapProvider.CAPABILITY).ifPresent(LivingUtilCap -> LivingUtilCap.setTimeDetected());
+                        MCUtil.playSound(level, null, this.getX(), this.getY(), this.getZ(), InitSounds.STONE_FREE_BARRIER_TIGHTENED.get(),
+                                getSoundSource(), 1.0F, 1.0F, StandUtil::playerCanHearStands);
                     }
                 }
             }
@@ -324,11 +366,13 @@ public class SFUBarrierEntity extends OwnerBoundProjectileEntity implements IHas
     @Override
     protected void addAdditionalSaveData(CompoundNBT nbt) {
         super.addAdditionalSaveData(nbt);
+        nbt.putBoolean("Ready", ready);
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundNBT nbt) {
         super.readAdditionalSaveData(nbt);
+        setReady(nbt.getBoolean("Ready"));
     }
     
     @Override

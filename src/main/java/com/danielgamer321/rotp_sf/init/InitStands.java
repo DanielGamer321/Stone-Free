@@ -36,7 +36,7 @@ public class InitStands {
                     .standSound(Phase.WINDUP, InitSounds.STONE_FREE_ORA)));
 
     public static final RegistryObject<StandAction> STONE_FREE_USER_STRING_ATTACK = ACTIONS.register("stone_free_user_string_attack",
-            () -> new StoneFreeUserStringAttack(new StandAction.Builder().staminaCost(20)
+            () -> new StoneFreeUserStringAttack(new StandAction.Builder().staminaCost(10)
                     .needsFreeMainHand().swingHand()));
 
     public static final RegistryObject<StandEntityAction> STONE_FREE_BARRAGE = ACTIONS.register("stone_free_barrage",
@@ -45,7 +45,7 @@ public class InitStands {
                     .standSound(InitSounds.STONE_FREE_ORA_ORA_ORA)));
 
     public static final RegistryObject<StandAction> STONE_FREE_USER_STRING_SWEEP = ACTIONS.register("stone_free_user_string_sweep",
-            () -> new StoneFreeUserStringSweep(new StandAction.Builder().staminaCost(35)
+            () -> new StoneFreeUserStringSweep(new StandAction.Builder().staminaCost(20)
                     .needsFreeMainHand().swingHand()));
     
     public static final RegistryObject<StandEntityHeavyAttack> STONE_FREE_STRING_PUNCH = ACTIONS.register("stone_free_string_punch",
@@ -68,7 +68,7 @@ public class InitStands {
                     .shiftVariationOf(STONE_FREE_PUNCH).shiftVariationOf(STONE_FREE_BARRAGE)));
 
     public static final RegistryObject<StandAction> STONE_FREE_USER_STRING_WHIP = ACTIONS.register("stone_free_user_string_whip",
-            () -> new StoneFreeUserStringWhip(new StandAction.Builder().staminaCost(40).cooldown(10, 20)
+            () -> new StoneFreeUserStringWhip(new StandAction.Builder().staminaCost(30).cooldown(10, 20)
                     .needsFreeMainHand().swingHand()
                     .shiftVariationOf(STONE_FREE_USER_STRING_ATTACK).shiftVariationOf(STONE_FREE_USER_STRING_SWEEP)));
     
@@ -89,7 +89,7 @@ public class InitStands {
                     .partsRequired(StandPart.ARMS)));
 
     public static final RegistryObject<StandAction> STONE_FREE_USER_STRING_PICK = ACTIONS.register("stone_free_user_string_pick",
-            () -> new StoneFreeUserStringPick(new StandAction.Builder().holdToFire(5, false).staminaCost(35).cooldown(16, 100)
+            () -> new StoneFreeUserStringPick(new StandAction.Builder().holdToFire(5, false).staminaCost(250).cooldown(16, 100)
                     .needsFreeMainHand().swingHand()));
     
     public static final RegistryObject<StandEntityAction> STONE_FREE_BLOCK = ACTIONS.register("stone_free_block", 
@@ -119,7 +119,7 @@ public class InitStands {
     
     public static final RegistryObject<StandAction> STONE_FREE_USER_BARRIER = ACTIONS.register("stone_free_user_barrier",
             () -> new StoneFreeUserBarrier(new StandAction.Builder()
-                    .needsFreeMainHand().swingHand()
+                    .swingHand()
                     .resolveLevelToUnlock(3)));
 
     public static final RegistryObject<StandAction> STONE_FREE_USER_REMOVE_BARRIER = ACTIONS.register("stone_free_user_remove_barrier",
