@@ -48,7 +48,7 @@ public class StoneFreeUserStringPick extends StringAction {
 
     public static boolean getLandedString(LivingEntity user) {
         List<SFUStringSpikeEntity> stringLaunched = user.level.getEntitiesOfClass(SFUStringSpikeEntity.class,
-                user.getBoundingBox().inflate(16), string -> user.is(string.getOwner()));
+                user.getBoundingBox().inflate(16), string -> user == string.getOwner());
         return !stringLaunched.isEmpty();
     }
 }

@@ -42,25 +42,13 @@ public class LivingUtilCap {
     }
 
     public boolean userString(LivingEntity user) {
-        if (StoneFreeUserStringAttack.getLandedString(user) || StoneFreeUserStringSweep.getLandedString(user) ||
-                StoneFreeUserStringWhip.getLandedString(user) || StoneFreeUserStringBind.getLandedString(user) ||
-                StoneFreeUserStringPick.getLandedString(user) || StoneFreeUserGrapple.getLandedString(user)) {
-            userString = false;
-        }
-        else {
-            userString = true;
-        }
-        return userString;
+        return !StoneFreeUserStringAttack.getLandedString(user) && !StoneFreeUserStringSweep.getLandedString(user) &&
+                !StoneFreeUserStringWhip.getLandedString(user) && !StoneFreeUserStringBind.getLandedString(user) &&
+                !StoneFreeUserStringPick.getLandedString(user) && !StoneFreeUserGrapple.getLandedString(user);
     }
 
     public boolean grapple(LivingEntity user) {
-        if (StoneFreeUserGrapple.getLandedString(user)) {
-            grapple = true;
-        }
-        else {
-            grapple = false;
-        }
-        return grapple;
+        return StoneFreeUserGrapple.getLandedString(user);
     }
 
     public void setLeashed(boolean isLeashed) {

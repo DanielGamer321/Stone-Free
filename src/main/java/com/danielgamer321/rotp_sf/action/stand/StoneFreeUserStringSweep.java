@@ -26,7 +26,7 @@ public class StoneFreeUserStringSweep extends StringAction {
 
     public static boolean getLandedString(LivingEntity user) {
         List<SFUStringSweepEntity> stringLaunched = user.level.getEntitiesOfClass(SFUStringSweepEntity.class,
-                user.getBoundingBox().inflate(16), string -> user.is(string.getOwner()));
+                user.getBoundingBox().inflate(16), string -> user == string.getOwner());
         return !stringLaunched.isEmpty();
     }
 }
